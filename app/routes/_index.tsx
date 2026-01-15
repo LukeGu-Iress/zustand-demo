@@ -20,8 +20,9 @@ interface Post {
   body: string;
 }
 
-async function fetchPost(): Promise<Post> {
-  const response = await fetch("https://jsonplaceholder.typicode.com/posts/1");
+async function fetchPost(postId: number): Promise<Post> {
+  console.log(`[Network Request] Fetching post ${postId} from API`);
+  const response = await fetch(`https://jsonplaceholder.typicode.com/posts/${postId}`);
   if (!response.ok) {
     throw new Error("Failed to fetch post");
   }
@@ -29,24 +30,24 @@ async function fetchPost(): Promise<Post> {
 }
 
 export default function Index() {
-  const [fetchCount, setFetchCount] = useState(0);
   const [cacheTimeRemaining, setCacheTimeRemaining] = useState<number | null>(null);
+  const [postId, setPostId] = useState(1);
+  const [networkFetchCount, setNetworkFetchCount] = useState(0);
   
-  const { data, isLoading, dataUpdatedAt, isFetching, refetch } = useQuery({
-    queryKey: ["post", 1],
-    queryFn: fetchPost,
-    enabled: false, // Manual fetching
+  const { data, dataUpdatedAt, isFetching, status, fetchStatus } = useQuery({
+    queryKey: ["post", postId],
+    queryFn: () => fetchPost(postId),
   });
 
   const { fetchedData, setFetchedData } = useDataStore();
   const { persistedData, setPersistedData } = usePersistedStore();
 
-  // Track network fetches
+  // Track actual network fetches (not cache hits)
   useEffect(() => {
-    if (isFetching && !isLoading) {
-      setFetchCount((prev) => prev + 1);
+    if (fetchStatus === "fetching") {
+      setNetworkFetchCount((prev) => prev + 1);
     }
-  }, [isFetching, isLoading]);
+  }, [fetchStatus]);
 
   // Cache countdown timer
   useEffect(() => {
@@ -65,8 +66,12 @@ export default function Index() {
     }
   }, [dataUpdatedAt]);
 
-  const handleFetchData = () => {
-    refetch();
+  const handleFetchNew = () => {
+    setPostId(prev => prev + 1);
+  };
+
+  const handleGoToPost = (id: number) => {
+    setPostId(id);
   };
 
   const handleSaveToZustand = () => {
@@ -79,6 +84,10 @@ export default function Index() {
     if (fetchedData) {
       setPersistedData(fetchedData);
     }
+  };
+
+  const handleClearPersisted = () => {
+    setPersistedData(null);
   };
 
   const isFromCache = dataUpdatedAt && (Date.now() - dataUpdatedAt) < 30000;
@@ -104,6 +113,9 @@ export default function Index() {
               <h2 className="text-2xl font-bold text-gray-800">
                 1. TanStack Query Cache (30s)
               </h2>
+              <p className="text-sm text-gray-600 mt-1">
+                Current Post ID: <span className="font-semibold text-blue-600">#{postId}</span>
+              </p>
               {cacheTimeRemaining !== null && dataUpdatedAt && (
                 <p className="text-sm text-gray-600 mt-1">
                   {cacheTimeRemaining > 0 ? (
@@ -118,13 +130,41 @@ export default function Index() {
                 </p>
               )}
             </div>
-            <button
-              onClick={handleFetchData}
-              disabled={isFetching}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-semibold shadow-md"
-            >
-              {isFetching ? "Fetching..." : "Fetch Data"}
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => handleGoToPost(1)}
+                disabled={isFetching}
+                className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
+                  postId === 1
+                    ? "bg-blue-700 text-white"
+                    : "bg-blue-600 text-white hover:bg-blue-700"
+                } disabled:bg-gray-400 disabled:cursor-not-allowed`}
+              >
+                Post #1
+              </button>
+              <button
+                onClick={() => handleGoToPost(2)}
+                disabled={isFetching}
+                className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
+                  postId === 2
+                    ? "bg-blue-700 text-white"
+                    : "bg-blue-600 text-white hover:bg-blue-700"
+                } disabled:bg-gray-400 disabled:cursor-not-allowed`}
+              >
+                Post #2
+              </button>
+              <button
+                onClick={() => handleGoToPost(3)}
+                disabled={isFetching}
+                className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
+                  postId === 3
+                    ? "bg-blue-700 text-white"
+                    : "bg-blue-600 text-white hover:bg-blue-700"
+                } disabled:bg-gray-400 disabled:cursor-not-allowed`}
+              >
+                Post #3
+              </button>
+            </div>
           </div>
           
           <DataSquare
@@ -134,7 +174,7 @@ export default function Index() {
             metadata={{
               source: isFromCache && data ? "cache" : "network",
               timestamp: dataUpdatedAt,
-              fetchCount,
+              fetchCount: networkFetchCount,
               cacheStatus: data
                 ? isFromCache
                   ? "Fresh (from cache)"
@@ -175,10 +215,17 @@ export default function Index() {
 
         {/* Step 3: Persisted Storage */}
         <section className="mb-8">
-          <div className="flex items-center mb-4">
+          <div className="flex items-center gap-3 mb-4">
             <h2 className="text-2xl font-bold text-gray-800 flex-1">
               3. Persisted Storage (localStorage)
             </h2>
+            <button
+              onClick={handleClearPersisted}
+              disabled={!persistedData}
+              className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-semibold shadow-md"
+            >
+              Clear Data
+            </button>
             <button
               onClick={handlePersist}
               disabled={!fetchedData}
@@ -203,7 +250,7 @@ export default function Index() {
           <h3 className="text-xl font-bold text-blue-900 mb-3">How to Test</h3>
           <ol className="space-y-2 text-blue-800">
             <li>
-              <strong>1.</strong> Click "Fetch Data" - first fetch hits network, subsequent clicks within 30s use cache
+              <strong>1.</strong> Click "Post #1", then "Post #2", then back to "Post #1" within 30s - the second visit to Post #1 will be instant (from cache) and won't increment network fetch count
             </li>
             <li>
               <strong>2.</strong> Click "Save to Zustand" - copies data to global state (check header)

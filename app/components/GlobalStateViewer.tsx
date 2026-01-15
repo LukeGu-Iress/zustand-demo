@@ -23,7 +23,8 @@ export function GlobalStateViewer() {
         {fetchedData && (
           <div className="mt-2 text-sm bg-white/10 rounded p-3 backdrop-blur-sm">
             <div className="font-mono">
-              <strong>Title:</strong> {fetchedData.title}
+              <p><strong>ID:</strong> {fetchedData.id}</p>
+              <p><strong>Title:</strong> {fetchedData.title}</p>
             </div>
           </div>
         )}
