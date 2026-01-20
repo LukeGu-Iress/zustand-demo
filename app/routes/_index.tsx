@@ -8,8 +8,11 @@ import { usePersistedStore } from "~/lib/stores/persistedStore";
 
 export const meta: MetaFunction = () => {
   return [
-    { title: "Remix + Zustand + TanStack Query Demo" },
-    { name: "description", content: "Demo showing cache, state, and persistence" },
+    { title: "Zustand + TanStack Query Demo" },
+    {
+      name: "description",
+      content: "Demo showing cache, state, and persistence",
+    },
   ];
 };
 
@@ -22,7 +25,9 @@ interface Post {
 
 async function fetchPost(postId: number): Promise<Post> {
   console.log(`[Network Request] Fetching post ${postId} from API`);
-  const response = await fetch(`https://jsonplaceholder.typicode.com/posts/${postId}`);
+  const response = await fetch(
+    `https://jsonplaceholder.typicode.com/posts/${postId}`
+  );
   if (!response.ok) {
     throw new Error("Failed to fetch post");
   }
@@ -30,10 +35,12 @@ async function fetchPost(postId: number): Promise<Post> {
 }
 
 export default function Index() {
-  const [cacheTimeRemaining, setCacheTimeRemaining] = useState<number | null>(null);
+  const [cacheTimeRemaining, setCacheTimeRemaining] = useState<number | null>(
+    null
+  );
   const [postId, setPostId] = useState(1);
   const [networkFetchCount, setNetworkFetchCount] = useState(0);
-  
+
   const { data, dataUpdatedAt, isFetching, status, fetchStatus } = useQuery({
     queryKey: ["post", postId],
     queryFn: () => fetchPost(postId),
@@ -56,7 +63,7 @@ export default function Index() {
         const elapsed = Date.now() - dataUpdatedAt;
         const remaining = Math.max(0, 30 - Math.floor(elapsed / 1000));
         setCacheTimeRemaining(remaining);
-        
+
         if (remaining === 0) {
           clearInterval(interval);
         }
@@ -67,7 +74,7 @@ export default function Index() {
   }, [dataUpdatedAt]);
 
   const handleFetchNew = () => {
-    setPostId(prev => prev + 1);
+    setPostId((prev) => prev + 1);
   };
 
   const handleGoToPost = (id: number) => {
@@ -90,19 +97,19 @@ export default function Index() {
     setPersistedData(null);
   };
 
-  const isFromCache = dataUpdatedAt && (Date.now() - dataUpdatedAt) < 30000;
+  const isFromCache = dataUpdatedAt && Date.now() - dataUpdatedAt < 30000;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <GlobalStateViewer />
-      
+
       <div className="container mx-auto px-4 py-12 max-w-4xl">
         <header className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-3">
-            Remix + Zustand + TanStack Query
+            Zustand + TanStack Query
           </h1>
           <p className="text-lg text-gray-600">
-            Vertical Flowchart: Cache → Global State → Persisted Storage
+            Data Flow: Cache → Global State → Persisted Storage
           </p>
         </header>
 
@@ -114,7 +121,8 @@ export default function Index() {
                 1. TanStack Query Cache (30s)
               </h2>
               <p className="text-sm text-gray-600 mt-1">
-                Current Post ID: <span className="font-semibold text-blue-600">#{postId}</span>
+                Current Post ID:{" "}
+                <span className="font-semibold text-blue-600">#{postId}</span>
               </p>
               {cacheTimeRemaining !== null && dataUpdatedAt && (
                 <p className="text-sm text-gray-600 mt-1">
@@ -136,7 +144,7 @@ export default function Index() {
                 disabled={isFetching}
                 className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
                   postId === 1
-                    ? "bg-blue-700 text-white"
+                    ? "bg-green-400 text-white"
                     : "bg-blue-600 text-white hover:bg-blue-700"
                 } disabled:bg-gray-400 disabled:cursor-not-allowed`}
               >
@@ -147,7 +155,7 @@ export default function Index() {
                 disabled={isFetching}
                 className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
                   postId === 2
-                    ? "bg-blue-700 text-white"
+                    ? "bg-green-400 text-white"
                     : "bg-blue-600 text-white hover:bg-blue-700"
                 } disabled:bg-gray-400 disabled:cursor-not-allowed`}
               >
@@ -158,7 +166,7 @@ export default function Index() {
                 disabled={isFetching}
                 className={`px-6 py-3 rounded-lg transition-colors font-semibold shadow-md ${
                   postId === 3
-                    ? "bg-blue-700 text-white"
+                    ? "bg-green-400 text-white"
                     : "bg-blue-600 text-white hover:bg-blue-700"
                 } disabled:bg-gray-400 disabled:cursor-not-allowed`}
               >
@@ -166,9 +174,8 @@ export default function Index() {
               </button>
             </div>
           </div>
-          
+
           <DataSquare
-            title="Square 1: Query Cache"
             data={data || null}
             isLoading={isFetching}
             metadata={{
@@ -182,7 +189,7 @@ export default function Index() {
                 : "No data",
             }}
           />
-          
+
           <div className="flex justify-center my-6">
             <div className="text-4xl text-gray-400">↓</div>
           </div>
@@ -192,7 +199,7 @@ export default function Index() {
         <section className="mb-8">
           <div className="flex items-center mb-4">
             <h2 className="text-2xl font-bold text-gray-800 flex-1">
-              2. Zustand Global State (Volatile)
+              2. Zustand Global State
             </h2>
             <button
               onClick={handleSaveToZustand}
@@ -202,12 +209,9 @@ export default function Index() {
               Save to Zustand
             </button>
           </div>
-          
-          <DataSquare
-            title="Square 2: Global State (RAM)"
-            data={fetchedData}
-          />
-          
+
+          <DataSquare data={fetchedData} />
+
           <div className="flex justify-center my-6">
             <div className="text-4xl text-gray-400">↓</div>
           </div>
@@ -234,9 +238,8 @@ export default function Index() {
               Persist Store
             </button>
           </div>
-          
+
           <DataSquare
-            title="Square 3: Persisted Data"
             data={persistedData}
             persistenceInfo={{
               storageKey: "demo-storage",
@@ -250,16 +253,20 @@ export default function Index() {
           <h3 className="text-xl font-bold text-blue-900 mb-3">How to Test</h3>
           <ol className="space-y-2 text-blue-800">
             <li>
-              <strong>1.</strong> Click "Post #1", then "Post #2", then back to "Post #1" within 30s - the second visit to Post #1 will be instant (from cache) and won't increment network fetch count
+              <strong>1.</strong> Click "Post #1", then "Post #2", then back to
+              "Post #1" within 30s - the second visit to Post #1 will be instant
+              (from cache) and won't increment network fetch count
             </li>
             <li>
-              <strong>2.</strong> Click "Save to Zustand" - copies data to global state (check header)
+              <strong>2.</strong> Click "Save to Zustand" - copies data to
+              global state (check header)
             </li>
             <li>
               <strong>3.</strong> Click "Persist Store" - saves to localStorage
             </li>
             <li>
-              <strong>4.</strong> Click "🔄 Refresh Page" - Squares 1 & 2 clear, Square 3 retains data
+              <strong>4.</strong> Click "🔄 Refresh Page" - Squares 1 & 2 clear,
+              Square 3 retains data
             </li>
           </ol>
         </section>

@@ -6,7 +6,7 @@ interface Post {
 }
 
 interface DataSquareProps {
-  title: string;
+  title?: string;
   data: Post | null;
   isLoading?: boolean;
   metadata?: {
